@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC Algorithm Visualizer</title><link rel="stylesheet" href="src/style.css?v=20260806b"></head>
+<body><main class="shell">
+  <aside class="card input-panel">
+    <p class="eyebrow">01 · GRAPH INPUT</p><div class="title-line"><h1>Build a graph</h1><span id="node-count" class="pill">0 nodes</span></div>
+    <label>Start from an example<select id="example"><option value="tree">Tree · branching tree</option><option value="general">General · BFS layers</option><option value="block">Block graph · two cliques</option><option value="cactus">Cactus · flower cactus</option><option value="clique-cycle">Clique-cycle block graph</option><option value="oracle">Oracle · small diamond graph</option><option value="blank">Blank canvas</option></select></label>
+    <label>Edge list <small>one edge per line</small><textarea id="edges" rows="8">a b
+a c
+b d
+b e
+c f
+c g
+f h
+f i</textarea></label>
+    <p class="hint">Canvas: <b>Add node</b>, then choose <b>Add edge</b> and click two nodes. Drag nodes to move them. Use the mouse wheel or ＋/− to zoom; hold Space and drag blank space to pan.</p>
+    <div class="tool-row" role="group" aria-label="Graph editing tools"><button class="tool active" data-mode="node">＋ Node</button><button class="tool" data-mode="edge">↗ Edge</button><button class="tool danger" data-mode="delete">⌫ Delete</button></div>
+    <button id="clear" class="quiet">Clear canvas</button>
+    <label>BFS root<select id="root"></select></label>
+    <label>Algorithm<select id="algorithm"><option value="general-bfs-dag">General IPC Approximation — BFS/DAG</option><option value="tree-dfs">Exact Tree IPC — DFS Path Cover</option><option value="block-graph">Exact Block Graph IPC</option><option value="cactus">Exact Cactus IPC — DP (C≤12, n≤40)</option><option value="clique-cycle">Exact Clique-Cycle IPC — DP (C≤12, K≤8, n≤40)</option><option value="exhaustive-oracle">Exhaustive Exact IPC Oracle</option></select></label>
+    <div class="algorithm-note"><p class="eyebrow">ALGORITHM</p><strong id="algorithm-label">Layered IPC · BFS → DAG → Matching</strong><p id="claim">Produces a valid isometric cover for the selected BFS root.</p><p id="detection" class="detection">Graph class will be detected automatically.</p></div>
+    <button id="run" class="run">Run algorithm <span>→</span></button><p id="error" class="error" role="alert"></p>
+  </aside>
+
+  <section class="card live-panel">
+    <p class="eyebrow">02 · LIVE GRAPH</p><div class="title-line"><h2 id="graph-title">Editable graph</h2><div id="phase-badges" class="phase-badges"></div></div>
+    <div id="canvas-wrap"><svg id="graph" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet" aria-label="Graph editor; use the selected tool to add, connect, move or delete vertices"></svg><div class="canvas-legend"><span class="dot blue"></span><span id="legend-text">Select a tool and interact with the canvas.</span></div><div class="zoom-controls"><button id="zoom-in" aria-label="Zoom in">＋</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-reset">Fit</button></div></div>
+    <section id="path-results" class="paths"><h3>Recovered isometric paths</h3><p class="muted">Run an algorithm to list and colour its paths.</p></section>
+    <div class="metrics-grid"><div><span>VERTICES</span><strong id="metric-vertices">0</strong></div><div><span>EDGES</span><strong id="metric-edges">0</strong></div><div><span>COMPARISONS</span><strong id="metric-comparisons">0</strong></div><div class="accent"><span>RUN TIME</span><strong id="metric-time">—</strong></div></div>
+  </section>
+
+  <aside class="card trace-panel">
+    <p class="eyebrow">03 · EXECUTION</p><div class="title-line"><h2>Algorithm trace</h2><span id="step-count" class="pill">0 / 0</span></div>
+    <ol id="timeline" class="timeline"><li class="empty">Run an algorithm to generate its trace.</li></ol>
+    <div class="calculation"><p class="eyebrow">CURRENT CALCULATION</p><strong id="trace-title">Awaiting execution</strong><p id="trace-desc">The selected snapshot explains what the algorithm is doing.</p><small id="trace-metric">No metrics yet.</small></div>
+    <div class="controls"><button id="prev" class="square" aria-label="Previous trace step">←</button><button id="play">Play trace</button><button id="next" class="square" aria-label="Next trace step">→</button></div>
+    <p id="validation" class="validation">Every returned path will be independently checked for isometry.</p>
+  </aside>
+</main><div id="unsupported-modal" class="modal-backdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="unsupported-title"><p class="eyebrow">GRAPH CLASS CHECK</p><h2 id="unsupported-title">Unsupported graph class</h2><p>This graph is not a tree, block graph, cactus graph, or clique-cycle block graph. Exact IPC is not available for this input in the current research visualizer.</p><p>You may still run the general BFS/DAG approximation; its output is an upper bound, not exact ip(G).</p><div class="modal-actions"><button id="modal-cancel" class="quiet">Cancel</button><button id="modal-approx">Run approximation</button></div></section></div><script src="src/app.js?v=20260806b"></script></body></html>

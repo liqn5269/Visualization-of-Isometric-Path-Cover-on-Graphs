@@ -1,2 +1,29 @@
-# Visualization-of-Isometric-Path-Cover-on-Graphs
-The MSc Project 
+# IPC Algorithm Visualizer
+
+An MSc research demonstrator for Isometric Path Cover (IPC) algorithms. The repository deliberately separates the dependency-free algorithm backend from the browser visualisation in visualization/.
+
+## Run locally
+
+    python3 -m backend.api.server
+    cd visualization && python3 -m http.server 5173
+
+Open http://127.0.0.1:5173. The visualisation calls the local API on port 8000.
+
+    python3 -m unittest discover -s backend/tests -v
+
+## Algorithm status
+
+| ID | Status | Scope |
+|---|---|---|
+| general-bfs-dag | Literature-backed approximation | General unweighted graphs |
+| tree-dfs | Literature-backed exact | Trees |
+| block-graph | Literature-backed exact, demonstrator bounded to small instances | Block graphs |
+| cactus | Exact compressed block-cut DP (research implementation, n <= 40) | Cactus graphs |
+| clique-cycle | Exact compressed block-cut DP (research implementation, n <= 40) | Clique/cycle block graphs |
+| exhaustive-oracle | Exact exponential oracle | n <= 18 |
+
+The cactus and clique-cycle entries use bottom-up compressed block-cut states and predecessor reconstruction, verified against the separate exhaustive oracle on small instances and structured 40-vertex regressions. See docs/compressed-dp-roadmap.md and docs/limitations.md.
+
+## Existing work preserved
+
+Pre-existing implementations were copied without modification into backend/algorithms/legacy/. Inspection found that cactus_ipc_dp.py and biconnected_ipc_dp.py are coverage-mask dynamic programs over enumerated isometric paths, not the requested block-cut interface DP. The new API does not silently relabel them as published algorithms.
