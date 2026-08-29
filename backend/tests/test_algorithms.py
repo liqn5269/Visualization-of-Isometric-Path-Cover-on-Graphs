@@ -1,4 +1,5 @@
 import unittest
+from backend.api.server import execute_algorithm
 from backend.algorithms.core import ALGORITHMS
 from backend.validation.graph_tools import normalise, report
 from backend.algorithms.block_cut import rooted_block_cut_tree
@@ -7,6 +8,13 @@ from backend.algorithms.cut_interface import CutSignature, merge_cut_signatures
 
 def graph(nodes, edges): return normalise({"nodes":nodes,"edges":edges})
 class IPCSystemTests(unittest.TestCase):
+ def test_api_execution_reports_peak_solver_memory(self):
+  g=graph(["a","b","c"],[("a","b"),("b","c")])
+  result=execute_algorithm("tree-dfs",g,trace_enabled=False)
+  self.assertGreater(result.metrics.peak_memory_bytes,0)
+  self.assertGreaterEqual(result.metrics.elapsed_ms,0)
+  payload=result.json()
+  self.assertEqual(payload["metrics"]["peak_memory_bytes"],result.metrics.peak_memory_bytes)
  def test_tree_equals_oracle(self):
   g=graph(list("abcdef"),[("a","b"),("b","c"),("b","d"),("d","e"),("d","f")])
   tree=ALGORITHMS["tree-dfs"](g); oracle=ALGORITHMS["exhaustive-oracle"](g)

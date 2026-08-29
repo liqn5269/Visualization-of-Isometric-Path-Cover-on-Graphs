@@ -1,0 +1,39 @@
+.metrics-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.metrics-grid div {
+  min-width: 0;
+  padding: 14px 11px;
+}
+
+.metrics-grid span {
+  font-size: 9px;
+  letter-spacing: .8px;
+  white-space: nowrap;
+}
+
+.metrics-grid strong {
+  display: block;
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .metrics-grid div {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .metrics-grid div:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .metrics-grid div:last-child {
+    grid-column: 1 / -1;
+    border-bottom: 0;
+  }
+}

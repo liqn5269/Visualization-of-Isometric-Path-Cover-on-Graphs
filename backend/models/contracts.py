@@ -15,6 +15,7 @@ class AlgorithmMetrics:
     search_nodes: int = 0
     pruned_nodes: int = 0
     elapsed_ms: float = 0.0
+    peak_memory_bytes: int = 0
 
 @dataclass
 class TraceEvent:

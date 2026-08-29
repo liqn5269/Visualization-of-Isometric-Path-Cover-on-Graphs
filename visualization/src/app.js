@@ -71,6 +71,14 @@ function updateCounts() {
   $('#metric-edges').textContent = graph.edges.length;
 }
 
+function formatBytes(bytes) {
+  const value = Number(bytes);
+  if (!Number.isFinite(value) || value < 0) return '—';
+  if (value < 1024) return Math.round(value) + ' B';
+  if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KiB';
+  return (value / (1024 * 1024)).toFixed(2) + ' MiB';
+}
+
 function updateRootSelect() {
   const prior = $('#root').value;
   $('#root').innerHTML = graph.nodes.map((node) => '<option value="' + node + '">' + node + '</option>').join('');
@@ -392,6 +400,7 @@ async function runAlgorithm(allowApproximation) {
     $('#graph-title').textContent = 'Execution graph';
     $('#metric-comparisons').textContent = data.metrics.comparisons;
     $('#metric-time').textContent = data.metrics.elapsed_ms + ' ms';
+    $('#metric-memory').textContent = formatBytes(data.metrics.peak_memory_bytes);
     const scope = data.maturity === 'literature-backed-approximation' ? ' This is a valid approximation cover, not a proof of exact ip(G).' : '';
     $('#validation').textContent = data.validation.valid ? '✓ Valid cover: every output path is isometric.' + scope : '✕ ' + data.validation.messages.join(' ');
     renderPaths(); showStep(0);

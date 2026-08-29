@@ -11,6 +11,10 @@ Open http://127.0.0.1:5173. The visualisation calls the local API on port 8000.
 
     python3 -m unittest discover -s backend/tests -v
 
+## Runtime metrics
+
+Each API run reports elapsed solver time and `peak_memory_bytes`. Peak memory is measured with Python's `tracemalloc` around the core solver call, so it represents peak Python allocations for that run and excludes browser rendering. Because `tracemalloc` is process-global, measured solver runs are serialised by the API.
+
 ## Algorithm status
 
 | ID | Status | Scope |
