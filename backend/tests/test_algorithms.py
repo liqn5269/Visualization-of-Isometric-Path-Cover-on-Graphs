@@ -1,4 +1,5 @@
 import unittest
+from backend.api.server import execute_algorithm
 from backend.algorithms.core import ALGORITHMS
 from backend.validation.graph_tools import normalise, report
 from backend.algorithms.block_cut import rooted_block_cut_tree
@@ -7,12 +8,19 @@ from backend.algorithms.cut_interface import CutSignature, merge_cut_signatures
 
 def graph(nodes, edges): return normalise({"nodes":nodes,"edges":edges})
 class IPCSystemTests(unittest.TestCase):
+ def test_api_execution_reports_peak_solver_memory(self):
+  g=graph(["a","b","c"],[("a","b"),("b","c")])
+  result=execute_algorithm("tree-dfs",g,trace_enabled=False)
+  self.assertGreater(result.metrics.peak_memory_bytes,0)
+  self.assertGreaterEqual(result.metrics.elapsed_ms,0)
+  payload=result.json()
+  self.assertEqual(payload["metrics"]["peak_memory_bytes"],result.metrics.peak_memory_bytes)
  def test_tree_equals_oracle(self):
   g=graph(list("abcdef"),[("a","b"),("b","c"),("b","d"),("d","e"),("d","f")])
   tree=ALGORITHMS["tree-dfs"](g); oracle=ALGORITHMS["exhaustive-oracle"](g)
   self.assertTrue(tree.validation.valid); self.assertEqual(tree.ipc_number,oracle.ipc_number)
  def test_odd_leaf_tree_covers_every_terminal_branch(self):
-  # Regression: pairing leaves at ceil(L/2) missed h in this five-leaf tree.
+
   g=graph(list("abcdefghi"),[("a","b"),("a","c"),("b","d"),("b","e"),("c","f"),("c","g"),("f","h"),("f","i")])
   tree=ALGORITHMS["tree-dfs"](g); oracle=ALGORITHMS["exhaustive-oracle"](g)
   self.assertTrue(tree.validation.valid, tree.validation.messages)
@@ -31,15 +39,15 @@ class IPCSystemTests(unittest.TestCase):
   self.assertEqual(len(g),25); self.assertTrue(result.validation.valid)
   self.assertEqual(result.ipc_number,12)
  def test_cactus_fragment_dp_matches_independent_oracle(self):
-  # Two C4 blocks joined at c, followed by a pendant chain.  This exercises
-  # shortest-cycle-arc selection and multiple cut-vertex interfaces.
+
+
   g=graph(list("abcdefghij"),[("a","b"),("b","c"),("c","d"),("d","a"),("c","e"),("e","f"),("f","g"),("g","c"),("f","h"),("h","i"),("i","j")])
   self.assertTrue(report(g)["is_cactus"])
   dp=ALGORITHMS["cactus"](g); oracle=ALGORITHMS["exhaustive-oracle"](g)
   self.assertTrue(dp.validation.valid,dp.validation.messages)
   self.assertEqual(dp.ipc_number,oracle.ipc_number)
  def test_clique_cycle_fragment_dp_matches_independent_oracle(self):
-  # A K4 block (not a cactus block), a C4 block, and a pendant chain.
+
   edges=[]
   for a in "abcd":
    for b in "abcd":
@@ -81,8 +89,8 @@ class IPCSystemTests(unittest.TestCase):
   outgoing=outgoing_cycle_arcs(g,["a","b","c","d"],"a")
   self.assertTrue(all(arc.vertices[0]=="a" or arc.vertices[-1]=="a" for arc in outgoing))
  def test_cut_interface_never_pairs_paths_from_one_child_branch(self):
-  # The two endpoints from the first child cannot be joined through the cut;
-  # only one may pair with the endpoint from the second child.
+
+
   merged=merge_cut_signatures([(CutSignature(2,2),),(CutSignature(1,1),)])
   self.assertEqual({(state.open_paths,state.path_count) for state in merged},{(3,3),(1,2)})
  def test_leaf_cycle_transition_is_local_and_compressed(self):
@@ -102,13 +110,13 @@ class IPCSystemTests(unittest.TestCase):
   g=graph(list("abcd"),[("a","b"),("b","c"),("c","d"),("d","a")])
   options=cycle_block_token_options(g,["a","b","c","d"],"a",{"c":1})
   self.assertTrue(options)
-  # The child path and arc a-b-c merge without increasing the count, but d
-  # still needs a local covering arc; the complete local transition costs one.
+
+
   self.assertIn((1,1),{(option.path_count,option.outgoing_paths) for option in options})
  def test_cactus_fragment_dp_25_vertex_structured_smoke(self):
-  # This is intentionally beyond the oracle limit. It validates that the
-  # specialised finite-state route supports the dissertation's 25-node scale
-  # on a representative decomposable cactus; it is not a complexity claim.
+
+
+
   edges=[]
   for i in range(5):
    vs=[f"v{4*i+j}" for j in range(4)]

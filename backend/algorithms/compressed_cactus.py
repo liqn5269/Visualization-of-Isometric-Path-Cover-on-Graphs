@@ -1,8 +1,10 @@
-"""Bottom-up compressed block-cut DP for cactus IPC.
+\
+\
+\
+\
+\
+\
 
-DP keys contain only the number of paths open at the parent articulation.
-Complete paths are stored solely in predecessor witnesses for reconstruction.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -17,6 +19,7 @@ from backend.validation.graph_tools import is_clique, is_cycle
 class WitnessState:
     open_paths: tuple[tuple[str, ...], ...]
     closed_paths: tuple[tuple[str, ...], ...]
+    boundary_covered: bool = True
 
     @property
     def path_count(self):
@@ -46,29 +49,86 @@ def _pair_groups(groups, pairs, cut):
 
 
 def _cut_states(child_tables, cut):
-    if not child_tables: return {0:WitnessState((),())}
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+
+    if not child_tables: return {(0,True):WitnessState((),())}
+    dp={(0,0,False):(0,())}
+    for branch_index,table in enumerate(child_tables):
+        next_dp={}
+        for (total,largest,covered),(cost,chain) in dp.items():
+            for state in table.values():
+                q=len(state.open_paths)
+                new_total=total+q; new_largest=max(largest,q)
+                new_covered=covered or state.boundary_covered
+                new_cost=cost+state.path_count
+                key=(new_total,new_largest,new_covered)
+                if key not in next_dp or new_cost<next_dp[key][0]:
+                    next_dp[key]=(new_cost,chain+(state,))
+        dp=next_dp
     best={}
-    for selected in product(*(tuple(table.values()) for table in child_tables)):
-        groups=[state.open_paths for state in selected]
-        total=sum(map(len,groups)); maximum=min(total//2,total-max(map(len,groups),default=0))
-        base_closed=tuple(path for state in selected for path in state.closed_paths)
+    for (total,largest,covered),(cost,chain) in dp.items():
+        maximum=min(total//2,total-largest)
+        groups=[state.open_paths for state in chain]
+        base_closed=tuple(path for state in chain for path in state.closed_paths)
         for pairs in range(maximum+1):
             opens,joined=_pair_groups(groups,pairs,cut)
-            state=WitnessState(opens,base_closed+joined)
-            key=len(opens)
+            if opens or pairs>0:
+                out_covered=True
+            else:
+                out_covered=covered
+            state=WitnessState(opens,base_closed+joined,out_covered)
+            key=(len(opens),out_covered)
             if key not in best or state.path_count<best[key].path_count: best[key]=state
     return best
 
 
-def _port_block_options(vertices, parent, child_tokens, arcs):
-    """Generic finite local DP for edge and clique blocks."""
+def _port_block_options(vertices, parent, child_tokens, arcs, must_cover_ports=frozenset()):
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+
     ordered=tuple(sorted(vertices))
     index={v:i for i,v in enumerate(ordered)}; full=(1<<len(ordered))-1
     ports=tuple(sorted(child_tokens)); initial=tuple(child_tokens[p] for p in ports); memo={}
+    port_mask=sum(1<<index[p] for p in ports)
+    parent_mask=(1<<index[parent]) if parent is not None else 0
+    must_cover_mask=sum(1<<index[p] for p in must_cover_ports)
+    required=(full&~port_mask&~parent_mask)|must_cover_mask
     def solve(covered,remaining):
         key=(covered,remaining)
         if key in memo:return memo[key]
-        if covered==full and not any(remaining):return {(0,False):(0,())}
+        if covered&required==required and not any(remaining):
+            covered_parent=True if parent is None else bool(covered&parent_mask)
+            memo[key]={(0,covered_parent):(0,())}; return memo[key]
         available=dict(zip(ports,remaining)); best={}
         for arc in arcs:
             mask=sum(1<<index[v] for v in arc.vertices)
@@ -84,17 +144,17 @@ def _port_block_options(vertices, parent, child_tokens, arcs):
     return solve(0,initial)
 
 
-def _edge_options(vertices, parent, child_tokens):
+def _edge_options(vertices, parent, child_tokens, must_cover_ports=frozenset()):
     ordered=tuple(sorted(vertices)); arcs=[]
     for vertex in ordered:
         role="endpoint" if vertex==parent else "absent"
         arcs.append(CycleArc((vertex,),vertex,vertex,role))
     a,b=ordered; role="endpoint" if parent in ordered else "absent"
     arcs.append(CycleArc((a,b),a,b,role))
-    return _port_block_options(vertices,parent,child_tokens,arcs)
+    return _port_block_options(vertices,parent,child_tokens,arcs,must_cover_ports)
 
 
-def _clique_options(vertices, parent, child_tokens):
+def _clique_options(vertices, parent, child_tokens, must_cover_ports=frozenset()):
     ordered=tuple(sorted(vertices)); arcs=[]
     for vertex in ordered:
         role="endpoint" if vertex==parent else "absent"
@@ -103,10 +163,10 @@ def _clique_options(vertices, parent, child_tokens):
         for right in ordered[i+1:]:
             role="endpoint" if parent in (left,right) else "absent"
             arcs.append(CycleArc((left,right),left,right,role))
-    return _port_block_options(vertices,parent,child_tokens,arcs)
+    return _port_block_options(vertices,parent,child_tokens,arcs,must_cover_ports)
 
 
-def _replay_actions(actions, child_states, parent):
+def _replay_actions(actions, child_states, parent, parent_covered=True):
     pools={port:list(state.open_paths) for port,state in child_states.items()}
     closed=[path for state in child_states.values() for path in state.closed_paths]
     opens=[]
@@ -126,7 +186,7 @@ def _replay_actions(actions, child_states, parent):
             opens.append(_ending(path,parent))
         else: closed.append(path)
     if any(pools.values()):raise RuntimeError("Block transition left child tokens unconsumed.")
-    return WitnessState(tuple(opens),tuple(closed))
+    return WitnessState(tuple(opens),tuple(closed),parent_covered)
 
 
 def _solve_compressed(adj, allow_cliques, rec=None):
@@ -138,22 +198,31 @@ def _solve_compressed(adj, allow_cliques, rec=None):
         best={}
         combinations=product(*(tuple(table.values()) for table in child_choices)) if child_choices else [()]
         for selected in combinations:
+            if rec is not None:
+                rec.metrics.operations += 1
             chosen=dict(zip(node.child_cuts,selected)); tokens={cut:len(state.open_paths) for cut,state in chosen.items()}
+            must_cover={cut for cut,state in chosen.items() if len(state.open_paths)==0 and not state.boundary_covered}
             if len(node.vertices)==1:
-                state=WitnessState(((node.vertices[0],),) if node.parent_cut else (),() if node.parent_cut else ((node.vertices[0],),))
+                state=WitnessState(((node.vertices[0],),) if node.parent_cut else (),() if node.parent_cut else ((node.vertices[0],),),True)
                 options=[state]
             elif len(node.vertices)==2:
-                raw=_edge_options(node.vertices,node.parent_cut,tokens); options=[]
-                for (_, _),(delta,actions) in raw.items():options.append(_replay_actions(actions,chosen,node.parent_cut))
+                raw=_edge_options(node.vertices,node.parent_cut,tokens,must_cover); options=[]
+                for (_, covered_parent),(delta,actions) in raw.items():options.append(_replay_actions(actions,chosen,node.parent_cut,covered_parent))
             elif is_cycle(adj,node.vertices):
-                raw=cycle_block_token_options(adj,node.vertices,node.parent_cut,tokens)
-                options=[_replay_actions(option.actions,chosen,node.parent_cut) for option in raw]
+                raw=cycle_block_token_options(adj,node.vertices,node.parent_cut,tokens,must_cover)
+                options=[_replay_actions(option.actions,chosen,node.parent_cut,option.parent_covered) for option in raw]
             elif allow_cliques and is_clique(adj,node.vertices):
-                raw=_clique_options(node.vertices,node.parent_cut,tokens); options=[]
-                for (_, _),(delta,actions) in raw.items():options.append(_replay_actions(actions,chosen,node.parent_cut))
+                raw=_clique_options(node.vertices,node.parent_cut,tokens,must_cover); options=[]
+                for (_, covered_parent),(delta,actions) in raw.items():options.append(_replay_actions(actions,chosen,node.parent_cut,covered_parent))
             else: raise ValueError("Compressed cactus DP encountered a non-cycle block.")
             for state in options:
-                key=len(state.open_paths)
+                key=(len(state.open_paths),state.boundary_covered)
+                if rec is not None:
+
+
+
+                    rec.metrics.dp_transitions += 1
+                    rec.metrics.comparisons += 1
                 if key not in best or state.path_count<best[key].path_count:best[key]=state
         block_tables[identifier]=best
     def visit_cut(vertex):

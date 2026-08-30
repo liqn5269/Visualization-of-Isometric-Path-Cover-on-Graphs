@@ -1,11 +1,11 @@
-"""Exact dynamic programming solver for small cactus-graph IPC instances.
+\
+\
+\
+\
+\
+\
+\
 
-This is intentionally independent from the legacy enumeration/MILP solver in
-``cactus_ipc_exact.py``.  It validates cactus structure and computes a
-deterministic optimum with a memoised coverage-state recurrence.  The block
-decomposition is recorded and checked as part of the specialised cactus input
-contract, but this is not presented as an unproved CycleDP over block states.
-"""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from exact_ipc_common import (
 
 
 def _cactus_blocks(adj: Graph) -> Tuple[int, int]:
-    """Check the cactus block contract and return (edge_blocks, cycle_blocks)."""
+
     blocks, _ = find_blocks_and_cut_vertices(adj)
     edge_blocks = 0
     cycle_blocks = 0
@@ -34,19 +34,19 @@ def _cactus_blocks(adj: Graph) -> Tuple[int, int]:
             edge_blocks += 1
         elif is_cycle_block(adj, block):
             cycle_blocks += 1
-        else:  # Defensive: is_cactus_graph should already have rejected this.
+        else:
             raise ValueError("Cactus decomposition contains a non-edge, non-cycle block.")
     return edge_blocks, cycle_blocks
 
 
 def cactus_ip_number_and_cover_dp(G: Any, max_vertices: int = 22) -> Tuple[int, List[Path]]:
-    """Return a minimum IPC cover of a small connected cactus graph.
+\
+\
+\
+\
+\
+\
 
-    State ``F(S)`` is the least number of additional isometric paths needed
-    after the bitmask ``S`` of cactus vertices has been covered.  A fixed
-    uncovered pivot is used at every state; any completion must include one
-    candidate covering that pivot, which makes the recurrence exact.
-    """
     adj = to_adjacency(G)
     if not is_cactus_graph(adj):
         raise ValueError("Input graph must be a connected cactus graph.")

@@ -1,10 +1,34 @@
-"""Standard-library HTTP API; runs without a package installation for dissertation demos."""
+
 from __future__ import annotations
 import json
+import threading
 import time
+import tracemalloc
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from backend.algorithms.core import ALGORITHMS
 from backend.validation.graph_tools import normalise, report
+
+
+_measurement_lock = threading.Lock()
+
+
+def execute_algorithm(algorithm_id, adj, *, trace_enabled=True, root=None):
+
+    with _measurement_lock:
+        tracemalloc.start()
+        try:
+            started = time.perf_counter()
+            output = ALGORITHMS[algorithm_id](
+                adj,
+                trace_enabled=trace_enabled,
+                root=root,
+            )
+            output.metrics.elapsed_ms = round((time.perf_counter() - started) * 1000, 3)
+            _, peak_bytes = tracemalloc.get_traced_memory()
+            output.metrics.peak_memory_bytes = peak_bytes
+            return output
+        finally:
+            tracemalloc.stop()
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self, code, payload):
@@ -22,9 +46,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=="/api/run":
                 aid=data.get("algorithm_id")
                 if aid not in ALGORITHMS: raise ValueError("Unknown algorithm_id.")
-                started=time.perf_counter()
-                output=ALGORITHMS[aid](adj,trace_enabled=data.get("trace_enabled",True),root=data.get("root"))
-                output.metrics.elapsed_ms=round((time.perf_counter()-started)*1000,3)
+                output=execute_algorithm(aid,adj,trace_enabled=data.get("trace_enabled",True),root=data.get("root"))
                 return self.reply(200,output.json())
             self.reply(404,{"detail":"Not found"})
         except (ValueError,KeyError) as e: self.reply(400,{"detail":str(e)})

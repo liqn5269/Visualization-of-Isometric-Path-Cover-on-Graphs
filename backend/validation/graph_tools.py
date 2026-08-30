@@ -2,9 +2,9 @@ from __future__ import annotations
 from collections import deque
 from itertools import combinations
 
-# These are responsiveness guardrails for the visual demonstrator, not a
-# mathematical applicability condition.  The exact structured DP keeps an
-# exponential local state space for one large cycle or clique block.
+
+
+
 EXACT_DP_LIMITS = {"max_vertices": 40, "max_cycle_length": 12, "max_clique_size": 8}
 
 def normalise(data):
@@ -48,7 +48,7 @@ def shortest_path(adj,a,b):
     return list(reversed(out))
 
 def blocks(adj):
-    # compact Tarjan implementation
+
     disc={}; low={}; parent={}; stack=[]; result=[]; cuts=set(); time=0
     def dfs(v):
         nonlocal time
@@ -75,7 +75,7 @@ def is_clique(adj,b): return all(v==u or u in adj[v] for v in b for u in b)
 def is_cycle(adj,b): return len(b)>=3 and sum(1 for v in b for u in adj[v] if u in b)==2*len(b) and all(sum(u in b for u in adj[v])==2 for v in b)
 
 def structured_exact_issues(adj, classification, family):
-    """Return human-readable safety violations for a selected exact DP."""
+
     issues=[]
     if len(adj)>EXACT_DP_LIMITS["max_vertices"]:
         issues.append(f"{len(adj)} vertices exceeds the visualizer limit of {EXACT_DP_LIMITS['max_vertices']}")
@@ -92,8 +92,8 @@ def report(adj):
     cactus=connected and all(len(b)==2 or is_cycle(adj,b) for b in bs)
     cc=connected and all(len(b)==2 or is_clique(adj,b) or is_cycle(adj,b) for b in bs)
     cycle_lengths=[len(b) for b in bs if is_cycle(adj,b)]
-    # A triangle is both a clique and a cycle.  Count it as a cycle here,
-    # matching the specialised solver's cheaper cycle classification.
+
+
     clique_sizes=[len(b) for b in bs if is_clique(adj,b) and not is_cycle(adj,b)]
     classification={"is_connected":connected,"is_tree":tree,"is_block_graph":block,"is_cactus":cactus,"is_clique_cycle_block_graph":cc,"biconnected_components":bs,"cut_vertices":sorted(cuts),"max_cycle_length":max(cycle_lengths,default=0),"max_clique_size":max(clique_sizes,default=0),"exact_dp_limits":EXACT_DP_LIMITS,"invalid_reasons":[]}
     classification["cactus_exact_issues"]=structured_exact_issues(adj,classification,"cactus")

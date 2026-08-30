@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC Algorithm Visualizer</title><link rel="stylesheet" href="src/style.css?v=20260806b"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC Algorithm Visualizer</title><link rel="stylesheet" href="src/style.css?v=20260829a"></head>
 <body><main class="shell">
   <aside class="card input-panel">
     <p class="eyebrow">01 · GRAPH INPUT</p><div class="title-line"><h1>Build a graph</h1><span id="node-count" class="pill">0 nodes</span></div>
@@ -25,7 +25,7 @@ f i</textarea></label>
     <p class="eyebrow">02 · LIVE GRAPH</p><div class="title-line"><h2 id="graph-title">Editable graph</h2><div id="phase-badges" class="phase-badges"></div></div>
     <div id="canvas-wrap"><svg id="graph" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet" aria-label="Graph editor; use the selected tool to add, connect, move or delete vertices"></svg><div class="canvas-legend"><span class="dot blue"></span><span id="legend-text">Select a tool and interact with the canvas.</span></div><div class="zoom-controls"><button id="zoom-in" aria-label="Zoom in">＋</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-reset">Fit</button></div></div>
     <section id="path-results" class="paths"><h3>Recovered isometric paths</h3><p class="muted">Run an algorithm to list and colour its paths.</p></section>
-    <div class="metrics-grid"><div><span>VERTICES</span><strong id="metric-vertices">0</strong></div><div><span>EDGES</span><strong id="metric-edges">0</strong></div><div><span>COMPARISONS</span><strong id="metric-comparisons">0</strong></div><div class="accent"><span>RUN TIME</span><strong id="metric-time">—</strong></div></div>
+    <div class="metrics-grid"><div><span>VERTICES</span><strong id="metric-vertices">0</strong></div><div><span>EDGES</span><strong id="metric-edges">0</strong></div><div><span>COMPARISONS</span><strong id="metric-comparisons">0</strong></div><div><span>RUN TIME</span><strong id="metric-time">—</strong></div><div class="accent" title="Peak Python allocations during the core solver execution"><span>PEAK MEMORY</span><strong id="metric-memory">—</strong></div></div>
   </section>
 
   <aside class="card trace-panel">
@@ -35,4 +35,4 @@ f i</textarea></label>
     <div class="controls"><button id="prev" class="square" aria-label="Previous trace step">←</button><button id="play">Play trace</button><button id="next" class="square" aria-label="Next trace step">→</button></div>
     <p id="validation" class="validation">Every returned path will be independently checked for isometry.</p>
   </aside>
-</main><div id="unsupported-modal" class="modal-backdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="unsupported-title"><p class="eyebrow">GRAPH CLASS CHECK</p><h2 id="unsupported-title">Unsupported graph class</h2><p>This graph is not a tree, block graph, cactus graph, or clique-cycle block graph. Exact IPC is not available for this input in the current research visualizer.</p><p>You may still run the general BFS/DAG approximation; its output is an upper bound, not exact ip(G).</p><div class="modal-actions"><button id="modal-cancel" class="quiet">Cancel</button><button id="modal-approx">Run approximation</button></div></section></div><script src="src/app.js?v=20260806b"></script></body></html>
+</main><div id="unsupported-modal" class="modal-backdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="unsupported-title"><p class="eyebrow">GRAPH CLASS CHECK</p><h2 id="unsupported-title">Unsupported graph class</h2><p>This graph is not a tree, block graph, cactus graph, or clique-cycle block graph. Exact IPC is not available for this input in the current research visualizer.</p><p>You may still run the general BFS/DAG approximation; its output is an upper bound, not exact ip(G).</p><div class="modal-actions"><button id="modal-cancel" class="quiet">Cancel</button><button id="modal-approx">Run approximation</button></div></section></div><script src="src/app.js?v=20260829a"></script></body></html>
