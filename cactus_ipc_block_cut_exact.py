@@ -1,27 +1,27 @@
-#!/usr/bin/env python3
-"""Standalone exact IPC solver for connected cactus graphs.
 
-The program follows the block--cut-tree architecture used by the project:
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
 
-1. validate the cactus input and build a rooted block--cut tree;
-2. use the tree blocks to certify the local form of each candidate path
-   (an edge, or a shortest arc in a cycle block);
-3. enumerate every globally shortest path and solve the resulting minimum
-   vertex-covering set problem exactly.
-
-Keeping complete paths at the boundary is intentional.  A cut-vertex state
-containing only the *number* of open paths is not sufficient for IPC: it can
-lose information about which child branch a path comes from.  This version is
-therefore exact, but exponential in the number of path candidates; it is a
-correct block-cut-aware implementation rather than an unproved polynomial DP.
-
-Input JSON:
-    {"nodes": ["a", "b"], "edges": [["a", "b"]]}
-
-Examples:
-    python3 cactus_ipc_block_cut_exact.py --example
-    python3 cactus_ipc_block_cut_exact.py graph.json
-"""
 from __future__ import annotations
 
 import argparse
@@ -39,7 +39,7 @@ PathVertices = tuple[str, ...]
 
 
 def normalise_graph(data: dict) -> Graph:
-    """Turn the documented JSON form into a simple undirected graph."""
+
     nodes = {str(vertex) for vertex in data.get("nodes", [])}
     for edge in data.get("edges", []):
         if len(edge) != 2:
@@ -74,7 +74,7 @@ def is_connected(graph: Graph) -> bool:
 
 
 def biconnected_blocks(graph: Graph) -> tuple[list[tuple[str, ...]], set[str]]:
-    """Tarjan decomposition into biconnected vertex blocks and cut vertices."""
+
     discovery: dict[str, int] = {}
     low: dict[str, int] = {}
     parent: dict[str, str | None] = {}
@@ -130,7 +130,7 @@ def is_cycle_block(graph: Graph, block: Iterable[str]) -> bool:
 
 @dataclass(frozen=True)
 class BlockCutTree:
-    """Rooted block--cut tree; every non-root block has one parent cut."""
+
 
     root_block: str
     blocks: dict[str, tuple[str, ...]]
@@ -174,7 +174,7 @@ def validate_cactus(graph: Graph) -> tuple[list[tuple[str, ...]], BlockCutTree]:
 
 
 def all_shortest_paths(graph: Graph, max_candidates: int | None) -> list[PathVertices]:
-    """Enumerate each undirected shortest path once, including singleton paths."""
+
     candidates: set[PathVertices] = {(vertex,) for vertex in graph}
     for source, target in combinations(sorted(graph), 2):
         distance = distances(graph, source)
@@ -199,13 +199,13 @@ def all_shortest_paths(graph: Graph, max_candidates: int | None) -> list[PathVer
 
 
 def block_cut_certificate(graph: Graph, blocks: list[tuple[str, ...]], path: PathVertices) -> bool:
-    """Check the block-local normal form implied by the block--cut tree.
+\
+\
+\
+\
+\
+\
 
-    In a cactus, a simple isometric path intersects a block in one contiguous
-    segment.  In a cycle that segment must be a shortest arc.  This check is
-    redundant with global shortestness but makes the decomposition invariant
-    executable and prevents accidental use of invalid local transitions.
-    """
     for block_tuple in blocks:
         block = set(block_tuple)
         positions = [index for index, vertex in enumerate(path) if vertex in block]
@@ -223,7 +223,7 @@ def block_cut_certificate(graph: Graph, blocks: list[tuple[str, ...]], path: Pat
 
 
 def exact_cover(graph: Graph, candidates: list[PathVertices], max_states: int | None) -> list[PathVertices]:
-    """Exact minimum set cover over certified isometric-path candidates."""
+
     vertices = sorted(graph)
     index = {vertex: bit for bit, vertex in enumerate(vertices)}
     full = (1 << len(vertices)) - 1
@@ -232,8 +232,8 @@ def exact_cover(graph: Graph, candidates: list[PathVertices], max_states: int | 
         mask = sum(1 << index[vertex] for vertex in candidate)
         unique.setdefault(mask, candidate)
 
-    # A candidate whose vertex set is contained in another candidate has the
-    # same unit cost and can never be necessary in a minimum cover.
+
+
     items = [
         (mask, path)
         for mask, path in unique.items()
@@ -257,8 +257,8 @@ def exact_cover(graph: Graph, candidates: list[PathVertices], max_states: int | 
             )
         if covered == full:
             return 0
-        # Choosing the uncovered vertex with the fewest viable candidates is
-        # the exact-cover pivot rule; it changes search order, not correctness.
+
+
         uncovered = [bit for bit in range(len(vertices)) if not covered & (1 << bit)]
         pivot = min(uncovered, key=lambda bit: sum((mask | covered) != covered for mask, _ in by_vertex[bit]))
         best_cost = len(vertices) + 1
@@ -298,7 +298,7 @@ def validate_cover(graph: Graph, cover: list[PathVertices]) -> None:
 
 def solve_cactus_ipc(data: dict, max_candidates: int | None = 100_000,
                      max_states: int | None = 1_000_000) -> dict:
-    """Return an exact IPC cover and block--cut-tree metadata for a cactus graph."""
+
     graph = normalise_graph(data)
     blocks, tree = validate_cactus(graph)
     candidates = [

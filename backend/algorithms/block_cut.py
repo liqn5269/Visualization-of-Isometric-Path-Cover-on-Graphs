@@ -1,4 +1,4 @@
-"""Canonical rooted block-cut trees used by compressed structured IPC DPs."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -24,13 +24,13 @@ class CutNode:
 
 @dataclass(frozen=True)
 class RootedBlockCutTree:
-    """A deterministic rooted representation of the block-cut forest.
+\
+\
+\
+\
+\
+\
 
-    Blocks and cut vertices alternate.  The root is always a block, so every
-    non-root block has exactly one boundary cut vertex.  This ownership rule is
-    important: a child subtree must cover all of its vertices *except* the
-    boundary cut, whose coverage is owned by the parent block transition.
-    """
     root: str
     blocks: dict[str, BlockNode]
     cuts: dict[str, CutNode]
@@ -47,7 +47,7 @@ def rooted_block_cut_tree(adj):
     for value in memberships.values():
         value.sort()
 
-    # A single isolated vertex is represented by its singleton Tarjan block.
+
     root = min(labelled, key=lambda key: labelled[key])
     parent = {root: None}
     queue = deque([root])

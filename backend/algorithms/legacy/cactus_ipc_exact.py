@@ -16,7 +16,7 @@ from exact_ipc_common import (
 
 
 def cactus_ip_number_and_cover(G: Any, time_limit: int = 120) -> Tuple[int, List[Path]]:
-    """Return an exact IPC cover using the original enumeration solver."""
+
     adj = to_adjacency(G)
     if not is_cactus_graph(adj):
         raise ValueError("Input graph must be a connected cactus graph.")
@@ -24,7 +24,7 @@ def cactus_ip_number_and_cover(G: Any, time_limit: int = 120) -> Tuple[int, List
 
 
 def example_multi_cycle_cactus():
-    """The 46-vertex cactus graph from the dissertation discussion."""
+
     return {
         0: [3, 9],
         1: [3],

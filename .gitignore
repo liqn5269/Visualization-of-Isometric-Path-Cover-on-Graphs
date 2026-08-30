@@ -13,16 +13,3 @@ output/
 *.docx
 *.pptx
 *.zip
-
-# Pre-existing local dissertation material; migrated algorithm copies live in backend/algorithms/legacy/.
-21-22 OpenMRS Johnson.html
-23-24 Facial Recognition Huang.html
-biconnected_ipc_dp.py
-biconnected_ipc_exact.py
-build_ipc_dissertation.py
-cactus_ipc_dp.py
-cactus_ipc_exact.py
-exact_ipc_common.py
-ipc_dissertation_artifact.md
-template/
-tests/

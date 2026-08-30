@@ -1,10 +1,10 @@
-"""Independent exact layered-DP solver for small biconnected IPC instances.
+\
+\
+\
+\
+\
+\
 
-The algorithm treats each coverage mask as a state in an unweighted state
-graph.  A breadth-first dynamic programme expands states level by level; the
-first level reaching the full vertex mask has the minimum number of paths.
-It does not call the cactus DP or the legacy MILP/branch-and-bound solver.
-"""
 
 from __future__ import annotations
 
@@ -15,13 +15,13 @@ from exact_ipc_common import Path, is_biconnected_graph, maximal_path_masks, to_
 
 
 def biconnected_ip_number_and_cover_dp(G: Any, max_vertices: int = 20) -> Tuple[int, List[Path]]:
-    """Return a minimum IPC cover of a small connected biconnected graph.
+\
+\
+\
+\
+\
+\
 
-    The DP layer ``L_k`` contains coverage masks reachable with exactly ``k``
-    isometric paths.  The transition extends a mask only with a path covering
-    its first uncovered vertex, avoiding redundant permutations of the same
-    selected paths while retaining every possible completion.
-    """
     adj = to_adjacency(G)
     if not is_biconnected_graph(adj):
         raise ValueError("Input graph must be connected and biconnected.")
@@ -37,7 +37,7 @@ def biconnected_ip_number_and_cover_dp(G: Any, max_vertices: int = 20) -> Tuple[
             if mask & (1 << vertex_index):
                 candidates_by_vertex[vertex_index].append(candidate_index)
 
-    # predecessor[next_mask] = (previous_mask, candidate_index)
+
     predecessor: Dict[int, Tuple[int, int]] = {}
     current_layer = {0}
     for number_of_paths in range(1, len(vertices) + 1):

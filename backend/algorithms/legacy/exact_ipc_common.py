@@ -12,7 +12,7 @@ Path = List[Vertex]
 
 
 def to_adjacency(G: Any) -> Graph:
-    """Convert a NetworkX graph or adjacency-list-like object to dict[vertex, set]."""
+
     if hasattr(G, "nodes") and hasattr(G, "neighbors"):
         adj: Graph = {v: set(G.neighbors(v)) for v in G.nodes()}
     elif isinstance(G, MutableMapping):
@@ -57,7 +57,7 @@ def is_connected(G: Any) -> bool:
 
 
 def find_blocks_and_cut_vertices(G: Any) -> Tuple[List[Set[Vertex]], Set[Vertex]]:
-    """Tarjan decomposition into biconnected components and cut vertices."""
+
     adj = to_adjacency(G)
     time = 0
     disc: Dict[Vertex, int] = {}
@@ -143,11 +143,11 @@ def is_cactus_graph(G: Any) -> bool:
 
 
 def is_biconnected_graph(G: Any) -> bool:
-    """Return True when G is connected and has no cut vertex.
+\
+\
+\
+\
 
-    For this project, a single edge is accepted as biconnected in the same
-    block-decomposition sense used by Tarjan's biconnected components.
-    """
     adj = to_adjacency(G)
     if not adj or not is_connected(adj):
         return False
@@ -239,11 +239,11 @@ def maximal_path_masks(adj: Graph) -> Tuple[List[Vertex], List[Tuple[int, Path]]
 
 
 def exact_ip_cover(G: Any, prefer_milp: bool = True, time_limit: int = 120) -> Tuple[int, List[Path]]:
-    """Return ip(G) and one minimum isometric path cover.
+\
+\
+\
+\
 
-    The algorithm is exact.  It uses SciPy/HiGHS MILP when available and falls
-    back to a pure-Python branch-and-bound solver otherwise.
-    """
     adj = to_adjacency(G)
     if not adj:
         return 0, []
@@ -255,7 +255,7 @@ def exact_ip_cover(G: Any, prefer_milp: bool = True, time_limit: int = 120) -> T
         try:
             return _solve_set_cover_milp(vertices, candidates, time_limit)
         except Exception:
-            # Fallback keeps the public function dependency-light.
+
             pass
     return _solve_set_cover_branch_and_bound(vertices, candidates)
 

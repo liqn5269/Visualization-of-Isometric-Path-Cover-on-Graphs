@@ -13,14 +13,14 @@ REF_TREE={"title":"Foucaud et al. (2025), CALDAM","url":"https://doi.org/10.1007
 REF_BLOCK={"title":"Pan and Chang (2005), Isometric-path numbers of block graphs","url":"https://doi.org/10.1016/j.ipl.2005.06.012"}
 
 def result(aid,name,maturity,claim,gclass,paths,rec,refs,warnings=()):
-    # all algorithms must independently validate their returned path cover
+
     adj=rec.adj; ok,cov,miss,bad=validate(adj,paths)
     rec.record_event("Validation","PATH_VALIDATED","Validate reconstructed cover", "Each output path was checked against graph distances.",currentPaths=paths,data={"valid":ok})
     return IPCResult(aid,name,maturity,claim,gclass,len(paths),paths,rec.export(),rec.metrics,
       ValidationReport(ok,cov,miss,bad,["All paths are isometric." if ok else "Validation failed."]),refs,list(warnings))
 
 def enumerate_paths(adj):
-    """All unique shortest paths; intentionally small-instance validation machinery."""
+
     paths=[[v] for v in adj]; seen={tuple(p) for p in paths}
     for a,b in combinations(sorted(adj),2):
         d=distances(adj,a); target=d.get(b)
@@ -53,7 +53,9 @@ def oracle_cover(adj,rec,limit=18):
         if mask==full:return 0
         pivot=next(i for i in range(len(adj)) if not mask>>i&1); bestv=len(adj)+1; bestp=None
         for pm,p in byv[pivot]:
-            rec.metrics.dp_transitions+=1; value=1+solve(mask|pm)
+
+
+            rec.metrics.dp_transitions+=1; rec.metrics.comparisons+=1; value=1+solve(mask|pm)
             if value<bestv:bestv,bestp=value,(pm,p)
         choice[mask]=bestp;return bestv
     solve(0); out=[];mask=0
@@ -82,7 +84,7 @@ def run_general(adj, trace_enabled=True, root=None, **_):
       for v in comp:
        for u in sorted(adj[v]):
         if d[v]+1==d[u]:succ[v].append(u);rec.record_event("DAG","EDGE_ORIENTED",f"Orient {v} → {u}","Edge follows consecutive BFS layers.",activeEdges=[[v,u]])
-      # deterministic Kuhn matching is a real matching implementation
+
       def aug(v,seen):
        for u in succ[v]:
         rec.metrics.matching_attempts+=1
@@ -99,38 +101,90 @@ def run_general(adj, trace_enabled=True, root=None, **_):
     return result("general-bfs-dag","General IPC Approximation — BFS/DAG Algorithm","literature-backed-approximation","Approximation; this is not an exact IPC algorithm for arbitrary graphs.","general graph",allpaths,rec,[REF_GENERAL])
 
 def run_tree(adj, trace_enabled=True, **_):
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+
     if len(components(adj))!=1 or sum(map(len,adj.values()))//2 != len(adj)-1: raise ValueError("Tree IPC requires one connected acyclic graph.")
-    rec=TraceRecorder(trace_enabled);rec.adj=adj;root=min(adj); leaves=[v for v in adj if len(adj[v])<=1]
-    rec.record_event("DFS","TREE_ROOT_SELECTED",f"Root tree at {root}","Leaf endpoint construction follows the tree path-cover reduction.",activeNodes=[root])
-    if len(adj)==1: paths=[[root]]
+    rec=TraceRecorder(trace_enabled);rec.adj=adj
+    if len(adj)==1:
+      root=min(adj); paths=[[root]]
+      rec.record_event("DFS","TREE_ROOT_SELECTED",f"Root tree at {root}","Single-vertex tree has no edges to cover.",activeNodes=[root])
+    elif len(adj)==2:
+      root=min(adj); other=next(u for u in adj if u!=root); paths=[[root,other]]
+      rec.record_event("DFS","TREE_ROOT_SELECTED",f"Root tree at {root}","A single edge has no internal vertex; it is already one isometric path.",activeNodes=[root])
     else:
-      order=[]
-      def dfs(v,p):
-       rec.record_event("DFS","DFS_ENTER_VERTEX",f"Enter {v}","DFS visits the rooted subtree.",activeNodes=[v])
-       if len(adj[v])==1: order.append(v);rec.record_event("DFS","LEAF_REACHED",f"Leaf endpoint {v}","A leaf must be an endpoint of a covering path.",openEndpoints=order[:])
-       for u in sorted(adj[v]):
-        rec.increment("comparisons"); rec.increment("operations")
-        if u!=p:dfs(u,v)
-      # Pair the first and second halves of the DFS leaf order.  The offset is
-      # floor(L/2), not ceil(L/2): with an odd number of leaves the latter can
-      # leave an entire terminal branch uncovered (for example the h branch in
-      # the branching-tree demo).  The remaining leaf is paired with the first.
-      dfs(root,None); k=len(order)//2;paths=[shortest_path(adj,order[i],order[i+k]) for i in range(k)]
-      if len(order)%2: paths.append(shortest_path(adj,order[-1],order[0]))
-    rec.record_event("DFS","TREE_COVER_COMPLETED","Complete leaf-endpoint pairing",f"Theoretical value ⌈L/2⌉ = {len(paths)}.",currentPaths=paths)
-    return result("tree-dfs","Exact Tree IPC — DFS Path Cover","literature-backed-exact","Exact on trees; every tree path is isometric.","tree",paths,rec,[REF_TREE])
+      root=min(v for v in adj if len(adj[v])>=2)
+      rec.record_event("DFS","TREE_ROOT_SELECTED",f"Root tree at {root}","Rooted at an internal vertex, following Foucaud et al. (2025).",activeNodes=[root])
+      closed=[]
+      def pc(v,p):
+        rec.record_event("DFS","DFS_ENTER_VERTEX",f"Enter {v}","DFS visits the rooted subtree.",activeNodes=[v])
+        children=[u for u in sorted(adj[v]) if u!=p]
+        if not children:
+          rec.record_event("DFS","LEAF_REACHED",f"Leaf {v} starts an open path",f"{v} has no children; it opens a new path to be extended upward.",activeNodes=[v])
+          return [[v]]
+        pending=[]
+        for c in children:
+          rec.increment("comparisons"); rec.increment("operations")
+          for path in pc(c,v):
+            pending.append((path,c))
+
+
+
+
+
+
+
+
+
+        groups={}
+        for path,origin in pending:
+          groups.setdefault(origin,[]).append(path)
+        doubles=[o for o,ps in groups.items() if len(ps)==2]
+        singles=[o for o,ps in groups.items() if len(ps)==1]
+        def join(o1,o2):
+          p1=groups[o1].pop(); p2=groups[o2].pop()
+          joined=p1+[v]+list(reversed(p2)); closed.append(joined)
+          rec.record_event("Merge","PATHS_JOINED",f"Join two open paths through {v}","The two paths come from different child subtrees, so joining them through this vertex repeats no vertex.",activeNodes=[v],currentPaths=list(closed))
+        remaining=lambda: 2*len(doubles)+len(singles)
+        while len(doubles)>=2 and remaining()>2:
+          o1=doubles.pop(); o2=doubles.pop(); join(o1,o2); singles.append(o1); singles.append(o2)
+        while doubles and remaining()>2:
+          o1=doubles.pop(); o2=singles.pop(); join(o1,o2); singles.append(o1)
+        while len(singles)>=2 and remaining()>2:
+          o1=singles.pop(); o2=singles.pop(); join(o1,o2)
+        pending=[(p,o) for o in doubles for p in groups[o]]+[(p,o) for o in singles for p in groups[o]]
+        if v==root:
+          if len(pending)==2:
+            (p0,_),(p1,_)=pending; joined=p0+[v]+list(reversed(p1)); closed.append(joined)
+            rec.record_event("Merge","ROOT_JOINS_PATHS",f"Join the last two open paths through the root {v}","No further vertex remains to extend these paths, so they are joined here.",activeNodes=[v],currentPaths=list(closed))
+          elif len(pending)==1:
+            (p0,_),=pending; joined=p0+[v]; closed.append(joined)
+            rec.record_event("Merge","ROOT_CLOSES_PATH",f"Close the remaining path at the root {v}","One open path is left when the number of leaves is odd; the root becomes its second endpoint.",activeNodes=[v],currentPaths=list(closed))
+          return []
+        return [path+[v] for path,_ in pending]
+      pc(root,None); paths=closed
+    rec.record_event("DFS","TREE_COVER_COMPLETED","Complete bottom-up path cover",f"Theoretical value ⌈L/2⌉ = {len(paths)}.",currentPaths=paths)
+    return result("tree-dfs","Exact Tree IPC — Bottom-Up DFS Path Cover","literature-backed-exact","Exact on trees; every tree path is isometric.","tree",paths,rec,[REF_TREE])
 
 def _induced_component(adj, vertices):
     chosen=set(vertices)
     return {v:set(u for u in adj[v] if u in chosen) for v in sorted(chosen)}
 
 def _block_pg_component(adj, rec):
-    """Pan--Chang Algorithm PG for one connected block graph.
+\
+\
+\
+\
+\
 
-    The reduction stack stores exactly the (x, y, f(x), B) records in
-    Algorithm PG.  Replaying it backwards performs its three stated path
-    substitutions; no shortest-path enumeration is used.
-    """
     original_blocks, original_cuts = blocks(adj)
     f={v:(0 if v in original_cuts else 1) for v in adj}
     active={v:set(neighbours) for v,neighbours in adj.items()}
@@ -167,16 +221,16 @@ def _block_pg_component(adj, rec):
                 if not p or (p[0]!=y and p[-1]!=y):
                     continue
                 oriented=p if p[0]==y else list(reversed(p))
-                # Prefer an untouched root copy, then a path which leaves the
-                # current block.  This is the constructive choice needed to
-                # retain the cut vertex while replaying adjacent leaf blocks.
+
+
+
                 score=0 if len(oriented)==1 else (1 if oriented[1] not in block else 2)
                 candidates.append((score,i,oriented))
             index=min(candidates,default=(None,None,None))[1]
             if index is None:
                 raise RuntimeError(f"PG reconstruction has no open path endpoint at {y}.")
             path=next(oriented for _,candidate_index,oriented in candidates if candidate_index==index)
-            # In Algorithm PG: yx -> x; yz within B -> xz; yQ outside B -> xyQ.
+
             if len(path)==1:
                 replacement=[x,y]
             elif len(path)==2 and path[1]==x:

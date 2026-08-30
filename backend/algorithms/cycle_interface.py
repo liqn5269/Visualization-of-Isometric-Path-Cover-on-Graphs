@@ -1,11 +1,11 @@
-"""Finite local interfaces for a rooted cactus cycle block.
+\
+\
+\
+\
+\
+\
+\
 
-This is the local (single-block) part of the compressed DP.  It does not use
-global vertex masks: a transition is identified solely by the two ports of a
-shortest cycle arc and whether the parent boundary is an endpoint, interior,
-or absent.  Parent transitions may use only endpoint ports; an interior parent
-boundary would make an outgoing path repeat that boundary.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -17,17 +17,17 @@ class CycleArc:
     vertices: tuple[str, ...]
     left_port: str
     right_port: str
-    parent_role: str  # endpoint | interior | absent
+    parent_role: str
 
 
 @dataclass(frozen=True)
 class CycleCoverOption:
-    """A compressed local cover of one cycle block.
+\
+\
+\
+\
+\
 
-    ``outgoing_paths`` counts local paths which end at the parent cut and can
-    therefore be extended by the parent transition.  The actual arc sequence
-    is retained only as a reconstruction witness, never as a parent state.
-    """
     path_count: int
     outgoing_paths: int
     parent_covered: bool
@@ -37,7 +37,7 @@ class CycleCoverOption:
 
 @dataclass(frozen=True)
 class ArcTokenTransition:
-    """One local arc action after optionally attaching child open fragments."""
+
     consumed_ports: tuple[str, ...]
     outgoing_paths: int
     path_delta: int
@@ -45,7 +45,7 @@ class ArcTokenTransition:
 
 
 def cyclic_order(adj, vertices):
-    """Return one deterministic traversal of a chordless cycle block."""
+
     block=set(vertices)
     start=min(block)
     first=min(u for u in adj[start] if u in block)
@@ -60,12 +60,12 @@ def cyclic_order(adj, vertices):
 
 
 def shortest_cycle_arcs(adj, vertices, parent=None):
-    """Enumerate each undirected shortest arc exactly once.
+\
+\
+\
+\
+\
 
-    Singletons are included because a cut port can be covered locally without
-    consuming a second port.  For antipodal vertices in an even cycle both
-    equal-length arcs are retained: they have different interior coverage.
-    """
     order=cyclic_order(adj,vertices); n=len(order); out={}
     for i in range(n):
         singleton=(order[i],)
@@ -84,18 +84,18 @@ def shortest_cycle_arcs(adj, vertices, parent=None):
 
 
 def outgoing_cycle_arcs(adj, vertices, parent):
-    """Arcs which may become an open fragment at the parent cut vertex."""
+
     return tuple(arc for arc in shortest_cycle_arcs(adj,vertices,parent)
                  if arc.parent_role=="endpoint")
 
 
 def leaf_cycle_cover_options(adj, vertices, parent):
-    """Exact local set-cover transition for a leaf cycle block.
+\
+\
+\
+\
+\
 
-    This transition has no child-cut tokens yet.  It is deliberately bounded
-    by the size of one block, rather than the size of the whole graph, and
-    returns only Pareto-minimal `(outgoing_paths, parent_covered)` signatures.
-    """
     ordered=tuple(sorted(vertices)); index={v:i for i,v in enumerate(ordered)}
     full=(1<<len(ordered))-1
     candidates=[]
@@ -127,14 +127,14 @@ def leaf_cycle_cover_options(adj, vertices, parent):
 
 
 def arc_token_transitions(arc, parent, available_tokens):
-    """Enumerate finite token actions for one shortest arc.
+\
+\
+\
+\
+\
+\
+\
 
-    A child token may attach only at an arc endpoint, never in its interior.
-    A parent endpoint becomes exactly one outgoing token; a parent interior
-    cannot be exported because extending it would repeat the parent cut.  The
-    local arc contributes one path object and each consumed child token merges
-    one existing object into it, hence ``1 - consumed``.
-    """
     endpoints=tuple(dict.fromkeys((arc.left_port,arc.right_port)))
     choices=[]
     for port in endpoints:
@@ -148,41 +148,166 @@ def arc_token_transitions(arc, parent, available_tokens):
     return tuple(out)
 
 
-def cycle_block_token_options(adj, vertices, parent, child_tokens):
-    """Compressed exact transition for one rooted cycle block.
+def cycle_block_token_options(adj, vertices, parent, child_tokens, must_cover_ports=frozenset()):
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
 
-    ``child_tokens`` maps each child cut port to the number of open fragments
-    received from its cut transition.  The DP consumes all tokens and covers
-    all vertices of this block.  Its key contains only a local coverage bitset
-    and remaining token *counts*; complete fragment identities never enter the
-    transition.
-    """
-    ordered=tuple(sorted(vertices)); index={v:i for i,v in enumerate(ordered)}
-    ports=tuple(sorted(child_tokens)); initial=tuple(child_tokens[p] for p in ports)
-    full=(1<<len(ordered))-1
-    arcs=shortest_cycle_arcs(adj,vertices,parent)
+    order = cyclic_order(adj, vertices)
+    k = len(order)
+    index = {v: i for i, v in enumerate(order)}
+    full = (1 << k) - 1
+    ports = tuple(sorted(child_tokens))
+    port_mask = sum(1 << index[p] for p in ports)
+    parent_bit = (1 << index[parent]) if parent is not None else 0
+    must_cover_mask = sum(1 << index[p] for p in must_cover_ports)
+    required = (full & ~port_mask & ~parent_bit) | must_cover_mask
+    all_arcs = shortest_cycle_arcs(adj, vertices, parent)
 
-    @lru_cache(None)
+    def endpoints_of(arc):
+        return tuple(dict.fromkeys((arc.left_port, arc.right_port)))
+
+    coverage_candidates = []
+    for arc in all_arcs:
+        mask = sum(1 << index[v] for v in arc.vertices)
+        coverage_candidates.append((mask, arc, endpoints_of(arc)))
+    by_vertex = {i: tuple(item for item in coverage_candidates if item[0] & (1 << i))
+                 for i in range(k)}
+    by_endpoint = {}
+    for item in coverage_candidates:
+        for v in item[2]:
+            by_endpoint.setdefault(v, []).append(item)
+
+    memo = {}
+
     def solve(covered, remaining):
-        if covered==full and not any(remaining):
-            return {(0,False):(0,(),())}  # signature: (delta, arcs, actions)
-        available=dict(zip(ports,remaining)); best={}
-        for arc in arcs:
-            mask=sum(1<<index[v] for v in arc.vertices)
-            for action in arc_token_transitions(arc,parent,available):
-                next_remaining=list(remaining)
-                for port in action.consumed_ports:
-                    next_remaining[ports.index(port)]-=1
-                next_covered=covered|mask
-                if next_covered==covered and tuple(next_remaining)==remaining:
-                    continue
-                for (outgoing,has_parent),(delta,witness,actions) in solve(next_covered,tuple(next_remaining)).items():
-                    key=(outgoing+action.outgoing_paths,has_parent or action.parent_covered)
-                    candidate=(delta+action.path_delta,(arc.vertices,)+witness,
-                               ((arc.vertices,action.consumed_ports),)+actions)
-                    if key not in best or candidate[0]<best[key][0]: best[key]=candidate
-        return best
+        key = (covered, remaining)
+        if key in memo:
+            return memo[key]
+        if covered & required == required and not any(remaining):
+            parent_covered = True if parent is None else bool(covered & parent_bit)
+            memo[key] = {(0, parent_covered): (0, ())}
+            return memo[key]
+        remaining_map = dict(zip(ports, remaining))
+        missing = next((i for i in range(k)
+                         if required & (1 << i) and not covered & (1 << i)), None)
+        if missing is not None:
+            candidates = by_vertex[missing]
+        else:
+            pivot_port = next(p for p in ports if remaining_map[p] > 0)
+            candidates = by_endpoint.get(pivot_port, ())
+        result = {}
+        for mask, arc, endpoints in candidates:
+            consumed = []
+            feasible = True
+            for v in endpoints:
+                if v in remaining_map:
+                    if remaining_map[v] <= 0:
+                        feasible = False
+                        break
+                    consumed.append(v)
+            if not feasible:
+                continue
+            next_map = dict(remaining_map)
+            for v in consumed:
+                next_map[v] -= 1
+            next_remaining = tuple(next_map[p] for p in ports)
+            touches_here = sum(1 for v in endpoints if v == parent)
+            cost_here = 1 - len(consumed)
+            action = (arc.vertices, tuple(consumed))
+            for (touches, parent_covered), (cost, actions) in solve(covered | mask, next_remaining).items():
+                total_touches = touches + touches_here
+                key2 = (total_touches, parent_covered)
+                total_cost = cost + cost_here
+                if key2 not in result or total_cost < result[key2][0]:
+                    result[key2] = (total_cost, (action,) + actions)
+        memo[key] = result
+        return result
 
-    raw=solve(0,initial)
-    return tuple(CycleCoverOption(delta,outgoing,covered,witness,actions)
-                 for (outgoing,covered),(delta,witness,actions) in sorted(raw.items()))
+    initial_remaining = tuple(child_tokens[p] for p in ports)
+    table = solve(0, initial_remaining)
+
+    results = []
+    for (touches, parent_covered), (cost, actions) in sorted(table.items()):
+        arcs = tuple(arc_vertices for arc_vertices, _ in actions)
+        results.append(CycleCoverOption(cost, touches, parent_covered, arcs, actions))
+    return tuple(results)

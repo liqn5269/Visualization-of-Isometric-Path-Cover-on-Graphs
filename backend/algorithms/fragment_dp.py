@@ -1,11 +1,11 @@
-"""Exact, finite fragment-state IPC DP for cactus and clique--cycle blocks.
+\
+\
+\
+\
+\
+\
+\
 
-This module deliberately keeps *complete* paths in its interface objects.  It
-therefore trades polynomial-looking but lossy endpoint summaries for an exact
-finite state space.  The final cover recurrence is exponential (as IPC is a
-set-cover problem in this implementation), but each accepted object is a
-certified block-cut fragment and every reconstructed path is checked globally.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -18,13 +18,13 @@ from backend.validation.graph_tools import blocks, distances, is_clique, is_cycl
 
 @dataclass(frozen=True)
 class Fragment:
-    """A canonical path object carried by a DP state.
+\
+\
+\
+\
+\
+\
 
-    ``attachment`` is ``None`` for a closed object.  It is kept explicitly so
-    a future bottom-up block-cut implementation cannot accidentally infer it
-    from an endpoint.  ``branch`` is the component identifier of G-x when an
-    attachment cut vertex x is used; complete candidates are closed at root.
-    """
     path: tuple[str, ...]
     vertices: frozenset[str]
     attachment: str | None = None
@@ -32,7 +32,7 @@ class Fragment:
 
 
 def _all_shortest_paths(adj, candidate_limit):
-    """Enumerate canonical shortest paths without using the oracle solver."""
+
     found = {tuple([v]) for v in adj}
     def record(path):
         found.add(min(tuple(path), tuple(reversed(path))))
@@ -57,13 +57,13 @@ def _all_shortest_paths(adj, candidate_limit):
 
 
 def _block_segment_is_admissible(adj, block, path, kind):
-    """Check the local normal form of one complete candidate path in a block.
+\
+\
+\
+\
+\
+\
 
-    An isometric path may meet a block only in one contiguous segment.  A
-    clique contributes at most one edge; a cycle contributes a shortest arc.
-    This is checked rather than assumed, and global isometry is checked again
-    by the caller.
-    """
     positions = [i for i, vertex in enumerate(path) if vertex in block]
     if not positions:
         return True
@@ -74,7 +74,7 @@ def _block_segment_is_admissible(adj, block, path, kind):
         return len(segment) <= 2
     if kind == "edge":
         return len(segment) <= 2
-    # In a cycle block a segment must be one of the locally shortest arcs.
+
     if len(segment) <= 1:
         return True
     a, b = segment[0], segment[-1]
@@ -93,16 +93,16 @@ def _fragment_candidates(adj, family: Literal["cactus", "clique-cycle"], candida
         elif family == "clique-cycle" and is_clique(adj, block):
             kind = "clique"
         else:
-            # Recognition has already rejected this situation.  Keep a
-            # defensive guard because silently accepting it loses completeness.
+
+
             raise ValueError("Unsupported block encountered in fragment DP.")
 
         typed_blocks.append((set(block), kind))
 
     result = []
     for path in _all_shortest_paths(adj, candidate_limit):
-        # Global check is intentionally repeated: local normal form alone is
-        # insufficient in a graph with chords or alternative block routes.
+
+
         if len(path) != len(set(path)) or len(path) - 1 != distances(adj, path[0]).get(path[-1], -1):
             continue
         if all(_block_segment_is_admissible(adj, block, path, kind) for block, kind in typed_blocks):
@@ -113,16 +113,16 @@ def _fragment_candidates(adj, family: Literal["cactus", "clique-cycle"], candida
 def solve_fragment_dp(adj, rec, family: Literal["cactus", "clique-cycle"], limit: int = 30,
                       candidate_limit: int = 100_000, state_limit: int = 200_000,
                       transition_limit: int = 3_000_000):
-    """Return a minimum IPC cover with a finite, complete path-fragment DP.
+\
+\
+\
+\
+\
+\
+\
+\
+\
 
-    State ``covered`` is a canonical projection of the closed fragment
-    multiset: closed paths have no interface with unprocessed blocks, so their
-    identity can safely be discarded after coverage is recorded.  Candidate
-    fragments retain the entire path, vertex set, and (when used internally)
-    attachment/branch fields.  The path-object cap is |V|: after deleting any
-    path that covers no previously uncovered vertex, a minimum cover has at
-    most |V| objects.  Thus the recurrence is finite.
-    """
     if len(adj) > limit:
         raise ValueError(
             f"Exact {family} fragment DP is limited to n <= {limit}; its complete state space is exponential."
@@ -138,9 +138,9 @@ def solve_fragment_dp(adj, rec, family: Literal["cactus", "clique-cycle"], limit
     for fragment in candidates:
         mask = sum(1 << index[v] for v in fragment.vertices)
         unique.setdefault(mask, fragment)
-    # Supersets dominate a path with the same cost.  This does not delete a
-    # needed reconstruction option because paths do not conflict with paths in
-    # a cover; all final candidates were globally certified before pruning.
+
+
+
     items = [(mask, fragment) for mask, fragment in unique.items()
              if not any(mask != other and mask | other == other for other in unique)]
     by_vertex = {i: [(mask, fragment) for mask, fragment in items if mask & (1 << i)] for i in range(len(vertices))}

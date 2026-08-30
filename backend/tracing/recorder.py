@@ -3,7 +3,7 @@ from copy import deepcopy
 from backend.models.contracts import AlgorithmMetrics, TraceEvent
 
 class TraceRecorder:
-    """Snapshot recorder: the UI can move backwards by selecting any snapshot."""
+
     def __init__(self, enabled=True): self.enabled, self.events, self.metrics = enabled, [], AlgorithmMetrics()
     def increment(self, field, amount=1): setattr(self.metrics, field, getattr(self.metrics, field) + amount)
     def record_event(self, phase, type, title, description, **snapshot):
